@@ -1,0 +1,86 @@
+// Structural grammar for the YAML agent DSL key hierarchy.
+// This is a restricted, schema-friendly EBNF-like grammar.
+
+spec =
+  "version" : string,
+  [ "imports" : list<string> ],
+  [ "runtime" : runtime_body ],
+  [ "schemas" : map<string, value> ],
+  [ "prompts" : map<prompt_id, prompt_body> ],
+  [ "tools" : map<tool_id, tool_body> ],
+  "agents" : map<agent_id, agent_body>,
+  [ "state" : map<string, value> ],
+  "flows" : map<flow_id, flow_body> ;
+
+runtime_body =
+  [ "default_model" : string ],
+  [ "tracing" : boolean ],
+  [ "log_level" : string ] ;
+
+prompt_body =
+  "text" : string ;
+
+tool_body =
+  "type" : tool_type,
+  [ "ref" : string ],
+  [ "description" : string ] ;
+
+tool_type = "builtin" | "python" | "mcp" | "agent" ;
+
+agent_body =
+  "model" : string,
+  ( "instructions" : string | "prompt" : prompt_id ),
+  [ "tools" : list<tool_id> ],
+  [ "handoffs" : list<handoff_body> ],
+  [ "input_schema" : string ],
+  [ "output_schema" : string ] ;
+
+handoff_body =
+  "to" : agent_id,
+  [ "when" : expr ],
+  [ "description" : string ] ;
+
+flow_body =
+  [ "input_schema" : string ],
+  [ "output_schema" : string ],
+  [ "state" : map<string, value> ],
+  "steps" : list<step> ;
+
+step = run_step | call_tool_step | if_step | loop_step | set_step | append_step | return_step ;
+
+run_step =
+  [ "id" : step_id ],
+  "run" : agent_id,
+  [ "with" : map<string, value> ] ;
+
+call_tool_step =
+  [ "id" : step_id ],
+  "call_tool" : tool_id,
+  [ "with" : map<string, value> ] ;
+
+if_step =
+  "if" : expr,
+  "then" : list<step>,
+  [ "else" : list<step> ] ;
+
+loop_step =
+  "loop" : loop_body ;
+
+loop_body =
+  ( "count" : integer | "until" : expr ),
+  [ "max_iterations" : integer ],
+  "steps" : list<step> ;
+
+set_step =
+  "set" : path,
+  "value" : value ;
+
+append_step =
+  "append" : append_body ;
+
+append_body =
+  "to" : path,
+  "value" : value ;
+
+return_step =
+  "return" : value ;

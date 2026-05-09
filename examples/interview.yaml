@@ -1,0 +1,115 @@
+version: "0.1"
+
+imports:
+  - schemas.yaml
+  - prompts.yaml
+
+runtime:
+  default_model: gpt-5.5
+  tracing: true
+  log_level: INFO
+
+tools:
+  web_search:
+    type: builtin
+    description: "Search the web for factual support."
+
+agents:
+  interviewer:
+    model: gpt-5.5
+    prompt: interviewer_prompt
+    tools:
+      - web_search
+    output_schema: Question
+
+  interviewee:
+    model: gpt-5.5
+    prompt: interviewee_prompt
+    output_schema: Answer
+
+  editor:
+    model: gpt-5.5
+    prompt: editor_prompt
+    output_schema: EditedInterview
+
+  reviewer:
+    model: gpt-5.5
+    prompt: reviewer_prompt
+    output_schema: Review
+
+flows:
+  create_interview:
+    state:
+      transcript: []
+
+    steps:
+      - id: ask_opening
+        run: interviewer
+        with:
+          topic: "{{ input.topic }}"
+          transcript: "{{ state.transcript }}"
+
+      - append:
+          to: state.transcript
+          value:
+            speaker: interviewer
+            text: "{{ steps.ask_opening.output.question }}"
+
+      - id: answer_opening
+        run: interviewee
+        with:
+          topic: "{{ input.topic }}"
+          question: "{{ steps.ask_opening.output.question }}"
+          transcript: "{{ state.transcript }}"
+
+      - append:
+          to: state.transcript
+          value:
+            speaker: interviewee
+            text: "{{ steps.answer_opening.output.answer }}"
+
+      - loop:
+          count: 2
+          steps:
+            - id: ask_followup
+              run: interviewer
+              with:
+                topic: "{{ input.topic }}"
+                previous_answer: "{{ steps.answer_opening.output.answer }}"
+                transcript: "{{ state.transcript }}"
+
+            - append:
+                to: state.transcript
+                value:
+                  speaker: interviewer
+                  text: "{{ steps.ask_followup.output.question }}"
+
+            - id: answer_followup
+              run: interviewee
+              with:
+                topic: "{{ input.topic }}"
+                question: "{{ steps.ask_followup.output.question }}"
+                transcript: "{{ state.transcript }}"
+
+            - append:
+                to: state.transcript
+                value:
+                  speaker: interviewee
+                  text: "{{ steps.answer_followup.output.answer }}"
+
+      - id: edit
+        run: editor
+        with:
+          transcript: "{{ state.transcript }}"
+          style: "Wired-style feature interview"
+
+      - id: review
+        run: reviewer
+        with:
+          article: "{{ steps.edit.output.article }}"
+
+      - if: "{{ steps.review.output.approved == true }}"
+        then:
+          - return: "{{ steps.edit.output.article }}"
+        else:
+          - return: "Reviewer did not approve the interview."

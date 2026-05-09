@@ -1,0 +1,113 @@
+version: "0.1"
+
+imports:
+  - interview_planned_finish_schemas.yaml
+  - interview_planned_finish_prompts.yaml
+
+runtime:
+  default_model: gpt-5.5
+  tracing: true
+  log_level: INFO
+
+tools:
+  web_search:
+    type: builtin
+    description: "Search the web for factual support."
+
+agents:
+  interviewer_planner:
+    model: gpt-5.5
+    prompt: interviewer_planner_prompt
+    tools:
+      - web_search
+    output_schema: InterviewPlan
+
+  interviewer:
+    model: gpt-5.5
+    prompt: interviewer_decider_prompt
+    tools:
+      - web_search
+    output_schema: InterviewerTurn
+
+  interviewee:
+    model: gpt-5.5
+    prompt: interviewee_prompt
+    output_schema: Answer
+
+  editor:
+    model: gpt-5.5
+    prompt: editor_prompt
+    output_schema: EditedInterview
+
+  formatter:
+    model: gpt-5.5
+    prompt: formatter_prompt
+    output_schema: FormattedInterviewMarkdown
+
+flows:
+  create_interview:
+    state:
+      transcript: []
+      plan: {}
+
+    steps:
+      - id: plan_questions
+        run: interviewer_planner
+        with:
+          topic: "{{ input.topic }}"
+
+      - set: state.plan
+        value: "{{ steps.plan_questions.output }}"
+
+      - loop:
+          until: "{{ steps.decide_next.output.should_finish == true }}"
+          max_iterations: 15
+          steps:
+            - id: decide_next
+              run: interviewer
+              with:
+                topic: "{{ input.topic }}"
+                plan: "{{ state.plan }}"
+                transcript: "{{ state.transcript }}"
+
+            - if: "{{ steps.decide_next.output.should_finish == true }}"
+              then:
+                - append:
+                    to: state.transcript
+                    value:
+                      speaker: interviewer
+                      text: "{{ steps.decide_next.output.utterance }}"
+              else:
+                - append:
+                    to: state.transcript
+                    value:
+                      speaker: interviewer
+                      text: "{{ steps.decide_next.output.utterance }}"
+
+                - id: answer_turn
+                  run: interviewee
+                  with:
+                    topic: "{{ input.topic }}"
+                    question: "{{ steps.decide_next.output.utterance }}"
+                    transcript: "{{ state.transcript }}"
+
+                - append:
+                    to: state.transcript
+                    value:
+                      speaker: interviewee
+                      text: "{{ steps.answer_turn.output.answer }}"
+
+      - id: edit
+        run: editor
+        with:
+          transcript: "{{ state.transcript }}"
+          style: "Wired-style feature interview"
+
+      - id: format_markdown
+        run: formatter
+        with:
+          article: "{{ steps.edit.output.article }}"
+          transcript: "{{ state.transcript }}"
+          topic: "{{ input.topic }}"
+
+      - return: "{{ steps.format_markdown.output.markdown }}"

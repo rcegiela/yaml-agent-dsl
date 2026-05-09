@@ -1,0 +1,79 @@
+version: "0.1"
+
+imports:
+  - improvement_schemas.yaml
+  - improvement_prompts.yaml
+
+runtime:
+  default_model: gpt-5.5
+  tracing: true
+  log_level: INFO
+
+tools:
+  run_baseline_interview:
+    type: python
+    ref: agent_improving_agent.tools:run_baseline_interview
+    description: "Run baseline interview flow and return article + source YAML files."
+    input_schema: BaselineInterviewInput
+    output_schema: BaselineInterviewArtifact
+
+  write_updated_yamls:
+    type: python
+    ref: agent_improving_agent.tools:write_updated_yamls
+    description: "Write improved YAML files to temp/output directory."
+    input_schema: WriteUpdatedYamlsInput
+    output_schema: WriteUpdatedYamlsOutput
+
+agents:
+  interview_assessor:
+    model: gpt-5.5
+    prompt: interview_assessor_prompt
+    output_schema: InterviewAssessment
+
+  yaml_updater:
+    model: gpt-5.5
+    prompt: yaml_updater_prompt
+    output_schema: YamlUpdatePackage
+
+flows:
+  improve_interview_yaml:
+    steps:
+      - id: baseline
+        call_tool: run_baseline_interview
+        with:
+          topic: "{{ input.topic }}"
+          main_yaml: "{{ input.main_yaml }}"
+          prompts_yaml: "{{ input.prompts_yaml }}"
+          schemas_yaml: "{{ input.schemas_yaml }}"
+
+      - id: assessment
+        run: interview_assessor
+        with:
+          topic: "{{ steps.baseline.output.topic }}"
+          interview_article: "{{ steps.baseline.output.interview_article }}"
+
+      - id: updated_bundle
+        run: yaml_updater
+        with:
+          assessment: "{{ steps.assessment.output }}"
+          main_yaml: "{{ steps.baseline.output.main_yaml }}"
+          prompts_yaml: "{{ steps.baseline.output.prompts_yaml }}"
+          schemas_yaml: "{{ steps.baseline.output.schemas_yaml }}"
+
+      - id: write_files
+        call_tool: write_updated_yamls
+        with:
+          output_dir: "{{ input.output_dir }}"
+          main_yaml: "{{ steps.updated_bundle.output.main_yaml }}"
+          prompts_yaml: "{{ steps.updated_bundle.output.prompts_yaml }}"
+          schemas_yaml: "{{ steps.updated_bundle.output.schemas_yaml }}"
+
+      - return:
+          interview_article: "{{ steps.baseline.output.interview_article }}"
+          assessment: "{{ steps.assessment.output }}"
+          recommendations: "{{ steps.assessment.output.recommendations }}"
+          update_summary: "{{ steps.updated_bundle.output.update_summary }}"
+          written_paths: "{{ steps.write_files.output.written_paths }}"
+          main_yaml: "{{ steps.updated_bundle.output.main_yaml }}"
+          prompts_yaml: "{{ steps.updated_bundle.output.prompts_yaml }}"
+          schemas_yaml: "{{ steps.updated_bundle.output.schemas_yaml }}"

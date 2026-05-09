@@ -1,0 +1,25 @@
+// Value grammar for the YAML agent DSL.
+// Values are parsed after YAML loading. Expressions are strings matching {{ ... }}.
+
+value = scalar | expr | path | list_value | map_value ;
+
+scalar = string | number | boolean | null ;
+
+list_value = list<value> ;
+
+map_value = map<string, value> ;
+
+expr = "{{" expression "}}" ;
+
+path = root, ".", identifier, { ".", identifier | index } ;
+
+root = "input" | "state" | "steps" | "context" | "env" ;
+
+index = "[" integer "]" | "[" string "]" ;
+
+identifier = letter, { letter | digit | "_" | "-" } ;
+
+string = quoted_string | block_string ;
+number = integer | float ;
+boolean = "true" | "false" ;
+null = "null" ;

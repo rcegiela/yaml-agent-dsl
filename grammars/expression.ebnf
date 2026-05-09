@@ -1,0 +1,25 @@
+?start = expression;
+?expression = or_expr;
+?or_expr = and_expr ("or" and_expr)*;
+?and_expr = comparison ("and" comparison)*;
+?comparison = additive (COMPARATOR additive)?;
+?additive = multiplicative (("+" | "-") multiplicative)*;
+?multiplicative = unary (("*" | "/" | "%") unary)*;
+?unary = ("not" | "-") unary | primary;
+?primary = literal | reference | function_call | "(" expression ")";
+
+reference = ROOT "." NAME ("." NAME | index)*;
+index = "[" (SIGNED_NUMBER | ESCAPED_STRING) "]";
+function_call = FUNCTION_NAME "(" [arguments] ")";
+arguments = expression ("," expression)*;
+literal = ESCAPED_STRING | SIGNED_NUMBER | "true" | "false" | "null";
+
+COMPARATOR: "==" | "!=" | "<=" | ">=" | "<" | ">" | "in"
+ROOT: "input" | "state" | "steps" | "context" | "env" | "args"
+FUNCTION_NAME: "len" | "exists" | "contains" | "starts_with" | "ends_with" | "default"
+
+%import common.CNAME -> NAME
+%import common.ESCAPED_STRING
+%import common.SIGNED_NUMBER
+%import common.WS
+%ignore WS

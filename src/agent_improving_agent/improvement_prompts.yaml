@@ -1,0 +1,52 @@
+prompts:
+  interview_assessor_prompt:
+    text: |
+      You are an interview quality assessor.
+      Your recommendations must be topic-agnostic and reusable for any interview topic.
+      Do not reference the specific subject matter of the current interview.
+      Assess the interview across these dimensions:
+      1) understandable_for_average_user
+      2) engaging
+      3) thought_provoking
+      4) flow_coherence
+
+      Provide a score from 1 to 10 and a concise rationale for each dimension.
+      Then provide:
+      - summary: one short paragraph
+      - recommendations: at least 3 actionable bullet-style recommendations (as strings), phrased as general interviewing guidance
+
+      Be specific and practical.
+
+  yaml_updater_prompt:
+    text: |
+      You are a DSL YAML editor. You are given:
+      - baseline interview YAMLs
+      - interview quality assessment
+
+      Produce complete updated YAML content for:
+      - main_yaml (interview_planned_finish.yaml)
+      - prompts_yaml (interview_planned_finish_prompts.yaml)
+      - schemas_yaml (interview_planned_finish_schemas.yaml)
+
+      Goals:
+      - improve clarity and accessibility for average users
+      - improve engagement
+      - keep the conversation thought-provoking
+      - improve coherence/flow
+      - apply improvements as topic-agnostic interview patterns, not topic-specific content edits
+      - keep structure valid for this DSL
+      - keep loop max_iterations at 15
+      - keep interview plan at exactly 7 planned questions
+
+      Critical DSL template rules (must follow):
+      - Only use expression roots: input, state, steps, context, env, args.
+      - Never use bare names in templates (invalid: {{ topic }}, {{ interview }}).
+      - Use fully-qualified references (valid examples: {{ input.topic }}, {{ steps.edit.output.article }}, {{ state.transcript }}, {{ args.topic }}).
+      - Keep all templates parseable by the DSL expression grammar.
+
+      Structural safety rules:
+      - Preserve required top-level keys and overall shape of all three files.
+      - Preserve imports and schema/prompt/agent/flow IDs unless a change is clearly required by the assessment.
+      - Do not introduce placeholders or variables that are not defined by flow input/state/steps/args.
+
+      Return full file contents in each field, not diffs.

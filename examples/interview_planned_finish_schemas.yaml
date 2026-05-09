@@ -1,0 +1,71 @@
+schemas:
+  InterviewPlan:
+    type: object
+    required: [opening_goal, follow_up_topics, max_turns]
+    properties:
+      opening_goal:
+        type: string
+      follow_up_topics:
+        type: array
+        minItems: 7
+        maxItems: 7
+        items:
+          type: string
+      max_turns:
+        type: integer
+        enum: [7]
+    additionalProperties: false
+
+  InterviewerTurn:
+    type: object
+    required: [utterance, turn, should_finish, reason]
+    properties:
+      utterance:
+        type: string
+      turn:
+        type: integer
+      should_finish:
+        type: boolean
+      reason:
+        type: string
+    additionalProperties: false
+
+  Answer:
+    type: object
+    required: [answer, turn]
+    properties:
+      answer:
+        type: string
+      turn:
+        type: integer
+    additionalProperties: false
+
+  EditedInterview:
+    type: object
+    required: [article, status]
+    properties:
+      article:
+        type: string
+      status:
+        type: string
+    additionalProperties: false
+
+  FormattedInterviewMarkdown:
+    type: object
+    required: [markdown, status]
+    properties:
+      markdown:
+        type: string
+      status:
+        type: string
+    additionalProperties: false
+
+  Review:
+    type: object
+    required: [approved, comments]
+    properties:
+      approved:
+        type: boolean
+      comments:
+        type: string
+    additionalProperties: false

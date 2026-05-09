@@ -1,0 +1,40 @@
+schemas:
+  Question:
+    type: object
+    required: [question, turn]
+    properties:
+      question:
+        type: string
+      turn:
+        type: integer
+    additionalProperties: false
+
+  Answer:
+    type: object
+    required: [answer, turn]
+    properties:
+      answer:
+        type: string
+      turn:
+        type: integer
+    additionalProperties: false
+
+  EditedInterview:
+    type: object
+    required: [article, status]
+    properties:
+      article:
+        type: string
+      status:
+        type: string
+    additionalProperties: false
+
+  Review:
+    type: object
+    required: [approved, comments]
+    properties:
+      approved:
+        type: boolean
+      comments:
+        type: string
+    additionalProperties: false

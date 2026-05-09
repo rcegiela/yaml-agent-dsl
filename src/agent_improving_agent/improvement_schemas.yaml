@@ -1,0 +1,143 @@
+schemas:
+  BaselineInterviewInput:
+    type: object
+    required: [topic]
+    properties:
+      topic:
+        type: string
+      main_yaml:
+        type: [string, "null"]
+      prompts_yaml:
+        type: [string, "null"]
+      schemas_yaml:
+        type: [string, "null"]
+    additionalProperties: false
+
+  BaselineInterviewArtifact:
+    type: object
+    required: [topic, interview_article, main_yaml, prompts_yaml, schemas_yaml]
+    properties:
+      topic:
+        type: string
+      interview_article:
+        type: string
+      main_yaml:
+        type: string
+      prompts_yaml:
+        type: string
+      schemas_yaml:
+        type: string
+    additionalProperties: false
+
+  AssessmentDimension:
+    type: object
+    required: [score, rationale]
+    properties:
+      score:
+        type: integer
+        minimum: 1
+        maximum: 10
+      rationale:
+        type: string
+    additionalProperties: false
+
+  InterviewAssessment:
+    type: object
+    required:
+      - understandable_for_average_user
+      - engaging
+      - thought_provoking
+      - flow_coherence
+      - summary
+      - recommendations
+    properties:
+      understandable_for_average_user:
+        type: object
+        required: [score, rationale]
+        properties:
+          score:
+            type: integer
+            minimum: 1
+            maximum: 10
+          rationale:
+            type: string
+        additionalProperties: false
+      engaging:
+        type: object
+        required: [score, rationale]
+        properties:
+          score:
+            type: integer
+            minimum: 1
+            maximum: 10
+          rationale:
+            type: string
+        additionalProperties: false
+      thought_provoking:
+        type: object
+        required: [score, rationale]
+        properties:
+          score:
+            type: integer
+            minimum: 1
+            maximum: 10
+          rationale:
+            type: string
+        additionalProperties: false
+      flow_coherence:
+        type: object
+        required: [score, rationale]
+        properties:
+          score:
+            type: integer
+            minimum: 1
+            maximum: 10
+          rationale:
+            type: string
+        additionalProperties: false
+      summary:
+        type: string
+      recommendations:
+        type: array
+        items:
+          type: string
+        minItems: 3
+    additionalProperties: false
+
+  YamlUpdatePackage:
+    type: object
+    required: [update_summary, main_yaml, prompts_yaml, schemas_yaml]
+    properties:
+      update_summary:
+        type: string
+      main_yaml:
+        type: string
+      prompts_yaml:
+        type: string
+      schemas_yaml:
+        type: string
+    additionalProperties: false
+
+  WriteUpdatedYamlsInput:
+    type: object
+    required: [main_yaml, prompts_yaml, schemas_yaml]
+    properties:
+      output_dir:
+        type: string
+      main_yaml:
+        type: string
+      prompts_yaml:
+        type: string
+      schemas_yaml:
+        type: string
+    additionalProperties: false
+
+  WriteUpdatedYamlsOutput:
+    type: object
+    required: [written_paths]
+    properties:
+      written_paths:
+        type: array
+        items:
+          type: string
+    additionalProperties: false

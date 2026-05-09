@@ -1,0 +1,22 @@
+start = rule+;
+rule = NAME "=" expr ";";
+?expr = alternative;
+?alternative = sequence ("|" sequence)* -> alternative;
+?sequence = atom ("," atom)* -> sequence;
+?atom = field | optional | list_of | map_of | primitive | literal | ref | "(" expr ")";
+field = STRING ":" expr -> field;
+optional = "[" expr "]" -> optional;
+list_of = "list" "<" expr ">" -> list_of;
+map_of = "map" "<" NAME "," expr ">" -> map_of;
+primitive = PRIMITIVE -> primitive;
+literal = STRING -> literal;
+ref = NAME -> ref;
+
+COMMENT: /\/\/[^\n]*/
+PRIMITIVE.2: "string" | "number" | "integer" | "boolean" | "null" | "value" | "expr" | "path"
+NAME: /[A-Za-z_][A-Za-z0-9_]*/
+
+%import common.ESCAPED_STRING -> STRING
+%import common.WS
+%ignore WS
+%ignore COMMENT
