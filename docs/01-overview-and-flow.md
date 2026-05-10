@@ -7,26 +7,26 @@ The YAML spec is loaded, validated, transpiled into typed AST objects, and execu
 
 ```mermaid
 flowchart TD
-  A[[YAML DSL files<br/>(root spec + imports)]]
-  C[[key_hierarchy.ebnf<br/>(DSL structure grammar)]]
-  D[[key_grammar_parser.ebnf<br/>(grammar parser grammar)]]
-  K[[expression.ebnf<br/>(expression grammar)]]
+  A[[YAML DSL files - root spec and imports]]
+  C[[key_hierarchy.ebnf - DSL structure grammar]]
+  D[[key_grammar_parser.ebnf - grammar parser grammar]]
+  K[[expression.ebnf - expression grammar]]
 
   T1(Load + merge imports)
   B[[Merged spec dict]]
 
   T2(Parse DSL grammar definition)
-  E[[Grammar AST<br/>(key_grammar_ast)]]
+  E[[Grammar AST - key_grammar_ast]]
 
   T3(Validate spec structure + semantics)
   T4(Validate embedded expressions)
   F[[Validated spec dict]]
 
   T5(Transpile dict -> domain AST)
-  G[[Domain AST<br/>(grammar_ast, DslAst)]]
+  G[[Domain AST - grammar_ast DslAst]]
 
   T6(Translate AST -> execution model)
-  I[[Execution model<br/>(OpenAI Agents SDK objects + runtime wiring)]]
+  I[[Execution model - OpenAI Agents SDK objects and runtime wiring]]
 
   T7(Runtime execution)
 

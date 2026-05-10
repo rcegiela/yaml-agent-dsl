@@ -1,6 +1,6 @@
 # yaml-agent-dsl
 
-`yaml-agent-dsl` is an experimental YAML DSL for declarative AI-agent orchestration with grammar-aware validation and runtime execution.
+`yaml-agent-dsl` is an experimental YAML DSL for declarative AI-agent orchestration with grammar-aware validation and runtime execution, including meta-agent workflows where agents can create, assess, and improve other agents.
 
 ## Quick Start
 

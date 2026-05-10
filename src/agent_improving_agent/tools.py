@@ -6,8 +6,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from yaml_agent_dsl.expression import has_template_expressions, validate_template
 from yaml_agent_dsl.interpreter import Interpreter
 from yaml_agent_dsl.loader import load_spec
+from yaml_agent_dsl.validator import SpecValidator
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -17,6 +19,7 @@ DEFAULT_OUTPUT_DIR = REPO_ROOT / "temp"
 BASE_MAIN_YAML = EXAMPLES_DIR / "interview_planned_finish.yaml"
 BASE_PROMPTS_YAML = EXAMPLES_DIR / "interview_planned_finish_prompts.yaml"
 BASE_SCHEMAS_YAML = EXAMPLES_DIR / "interview_planned_finish_schemas.yaml"
+KEY_GRAMMAR_PATH = REPO_ROOT / "grammars" / "key_hierarchy.ebnf"
 
 
 def _resolve_yaml_bundle(args: dict[str, Any]) -> tuple[str, str, str]:
@@ -44,6 +47,20 @@ def _load_spec_from_bundle(main_yaml: str, prompts_yaml: str, schemas_yaml: str)
         return load_spec(main_path)
 
 
+def _validate_inline_templates(node: Any) -> None:
+    if isinstance(node, str):
+        if has_template_expressions(node):
+            validate_template(node)
+        return
+    if isinstance(node, list):
+        for item in node:
+            _validate_inline_templates(item)
+        return
+    if isinstance(node, dict):
+        for item in node.values():
+            _validate_inline_templates(item)
+
+
 def run_baseline_interview(args: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
     """Run the baseline interview flow and return interview + source YAML content."""
     del context  # Not used currently.
@@ -59,6 +76,21 @@ def run_baseline_interview(args: dict[str, Any], context: dict[str, Any]) -> dic
         "prompts_yaml": prompts_yaml,
         "schemas_yaml": schemas_yaml,
     }
+
+
+def validate_yaml_bundle(args: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
+    """Validate a generated YAML bundle and return correctness status."""
+    del context  # Not used currently.
+    try:
+        main_yaml = str(args.get("main_yaml") or "")
+        prompts_yaml = str(args.get("prompts_yaml") or "")
+        schemas_yaml = str(args.get("schemas_yaml") or "")
+        spec = _load_spec_from_bundle(main_yaml, prompts_yaml, schemas_yaml)
+        SpecValidator.from_file(KEY_GRAMMAR_PATH).validate(spec)
+        _validate_inline_templates(spec)
+        return {"is_valid": True, "errors": []}
+    except Exception as exc:
+        return {"is_valid": False, "errors": [str(exc)]}
 
 
 def write_updated_yamls(args: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:

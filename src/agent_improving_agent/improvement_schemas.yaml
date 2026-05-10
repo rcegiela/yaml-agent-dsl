@@ -118,6 +118,30 @@ schemas:
         type: string
     additionalProperties: false
 
+  ValidateYamlBundleInput:
+    type: object
+    required: [main_yaml, prompts_yaml, schemas_yaml]
+    properties:
+      main_yaml:
+        type: string
+      prompts_yaml:
+        type: string
+      schemas_yaml:
+        type: string
+    additionalProperties: false
+
+  ValidateYamlBundleOutput:
+    type: object
+    required: [is_valid, errors]
+    properties:
+      is_valid:
+        type: boolean
+      errors:
+        type: array
+        items:
+          type: string
+    additionalProperties: false
+
   WriteUpdatedYamlsInput:
     type: object
     required: [main_yaml, prompts_yaml, schemas_yaml]

@@ -24,6 +24,13 @@ tools:
     input_schema: WriteUpdatedYamlsInput
     output_schema: WriteUpdatedYamlsOutput
 
+  validate_yaml_bundle:
+    type: python
+    ref: agent_improving_agent.tools:validate_yaml_bundle
+    description: "Validate generated YAML bundle and return errors if invalid."
+    input_schema: ValidateYamlBundleInput
+    output_schema: ValidateYamlBundleOutput
+
 agents:
   interview_assessor:
     model: gpt-5.5
@@ -35,8 +42,19 @@ agents:
     prompt: yaml_updater_prompt
     output_schema: YamlUpdatePackage
 
+  yaml_corrector:
+    model: gpt-5.5
+    prompt: yaml_corrector_prompt
+    output_schema: YamlUpdatePackage
+
 flows:
   improve_interview_yaml:
+    state:
+      final_main_yaml: ""
+      final_prompts_yaml: ""
+      final_schemas_yaml: ""
+      final_update_summary: ""
+      validation_errors: []
     steps:
       - id: baseline
         call_tool: run_baseline_interview
@@ -60,20 +78,61 @@ flows:
           prompts_yaml: "{{ steps.baseline.output.prompts_yaml }}"
           schemas_yaml: "{{ steps.baseline.output.schemas_yaml }}"
 
+      - id: validate_updated_bundle
+        call_tool: validate_yaml_bundle
+        with:
+          main_yaml: "{{ steps.updated_bundle.output.main_yaml }}"
+          prompts_yaml: "{{ steps.updated_bundle.output.prompts_yaml }}"
+          schemas_yaml: "{{ steps.updated_bundle.output.schemas_yaml }}"
+
+      - if: "{{ steps.validate_updated_bundle.output.is_valid == true }}"
+        then:
+          - set: state.final_main_yaml
+            value: "{{ steps.updated_bundle.output.main_yaml }}"
+          - set: state.final_prompts_yaml
+            value: "{{ steps.updated_bundle.output.prompts_yaml }}"
+          - set: state.final_schemas_yaml
+            value: "{{ steps.updated_bundle.output.schemas_yaml }}"
+          - set: state.final_update_summary
+            value: "{{ steps.updated_bundle.output.update_summary }}"
+          - set: state.validation_errors
+            value: "{{ steps.validate_updated_bundle.output.errors }}"
+        else:
+          - id: corrected_bundle
+            run: yaml_corrector
+            with:
+              assessment: "{{ steps.assessment.output }}"
+              validation_errors: "{{ steps.validate_updated_bundle.output.errors }}"
+              update_summary: "{{ steps.updated_bundle.output.update_summary }}"
+              main_yaml: "{{ steps.updated_bundle.output.main_yaml }}"
+              prompts_yaml: "{{ steps.updated_bundle.output.prompts_yaml }}"
+              schemas_yaml: "{{ steps.updated_bundle.output.schemas_yaml }}"
+          - set: state.final_main_yaml
+            value: "{{ steps.corrected_bundle.output.main_yaml }}"
+          - set: state.final_prompts_yaml
+            value: "{{ steps.corrected_bundle.output.prompts_yaml }}"
+          - set: state.final_schemas_yaml
+            value: "{{ steps.corrected_bundle.output.schemas_yaml }}"
+          - set: state.final_update_summary
+            value: "{{ steps.corrected_bundle.output.update_summary }}"
+          - set: state.validation_errors
+            value: "{{ steps.validate_updated_bundle.output.errors }}"
+
       - id: write_files
         call_tool: write_updated_yamls
         with:
           output_dir: "{{ input.output_dir }}"
-          main_yaml: "{{ steps.updated_bundle.output.main_yaml }}"
-          prompts_yaml: "{{ steps.updated_bundle.output.prompts_yaml }}"
-          schemas_yaml: "{{ steps.updated_bundle.output.schemas_yaml }}"
+          main_yaml: "{{ state.final_main_yaml }}"
+          prompts_yaml: "{{ state.final_prompts_yaml }}"
+          schemas_yaml: "{{ state.final_schemas_yaml }}"
 
       - return:
           interview_article: "{{ steps.baseline.output.interview_article }}"
           assessment: "{{ steps.assessment.output }}"
           recommendations: "{{ steps.assessment.output.recommendations }}"
-          update_summary: "{{ steps.updated_bundle.output.update_summary }}"
+          validation_errors: "{{ state.validation_errors }}"
+          update_summary: "{{ state.final_update_summary }}"
           written_paths: "{{ steps.write_files.output.written_paths }}"
-          main_yaml: "{{ steps.updated_bundle.output.main_yaml }}"
-          prompts_yaml: "{{ steps.updated_bundle.output.prompts_yaml }}"
-          schemas_yaml: "{{ steps.updated_bundle.output.schemas_yaml }}"
+          main_yaml: "{{ state.final_main_yaml }}"
+          prompts_yaml: "{{ state.final_prompts_yaml }}"
+          schemas_yaml: "{{ state.final_schemas_yaml }}"

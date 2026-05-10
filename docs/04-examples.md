@@ -20,16 +20,16 @@ scripts/run_agent_improving_agent.sh "AI consciousness" ./temp ./temp/interview_
 
 ```mermaid
 flowchart TD
-  A[[CLI input<br/>(topic, iterations, output-dir)]]
+  A[[CLI input - topic, iterations, output-dir]]
   B[[improvement_flow.yaml]]
   C[[improvement_schemas.yaml]]
   D[[improvement_prompts.yaml]]
-  E[[Base interview YAMLs<br/>(main + prompts + schemas)]]
+  E[[Base interview YAMLs - main, prompts, schemas]]
 
   T1(Load + validate improvement spec)
   F[[Interpreter + OpenAI runtime]]
 
-  T2(Iteration loop<br/>(N times, default 3))
+  T2(Iteration loop - N times default 3)
   T3(Run baseline interview flow)
   G[[Interview markdown]]
 
@@ -37,7 +37,7 @@ flowchart TD
   H[[Assessment + recommendations]]
 
   T5(Generate improved YAML bundle)
-  I[[Improved YAMLs<br/>(main/prompts/schemas)]]
+  I[[Improved YAMLs - main prompts schemas]]
 
   T6(Save iteration artifacts)
   J[[iteration_XX/interview.md]]
@@ -47,7 +47,7 @@ flowchart TD
 
   T7(Chain improved YAMLs into next iteration)
   T8(Final aggregation)
-  N[[interview_improvement_result.json<br/>(runs, scores, token totals)]]
+  N[[interview_improvement_result.json - runs scores token totals]]
 
   A --> T1
   B --> T1

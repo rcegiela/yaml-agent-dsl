@@ -10,8 +10,8 @@ from lark import Lark
 
 from yaml_agent_dsl.ebnf_transpiler import transpile_ebnf_to_lark
 
-_EXPR_RE = re.compile(r"^\s*\{\{(?P<body>.*)\}\}\s*$", re.DOTALL)
-_INLINE_EXPR_RE = re.compile(r"\{\{(?P<body>.*?)\}\}", re.DOTALL)
+_EXPR_RE = re.compile(r"^\s*(?<!\\)\{\{(?P<body>.*)\}\}\s*$", re.DOTALL)
+_INLINE_EXPR_RE = re.compile(r"(?<!\\)\{\{(?P<body>.*?)\}\}", re.DOTALL)
 _REF_RE = re.compile(r"^(input|state|steps|context|env|args)\.[A-Za-z0-9_.-]+$")
 _EXPR_GRAMMAR_SOURCE_PATH = Path(__file__).resolve().parents[2] / "grammars" / "expression.ebnf"
 _EXPR_PARSER = Lark(
@@ -22,6 +22,11 @@ _EXPR_PARSER = Lark(
 
 class ExpressionError(ValueError):
     """Raised when an expression is syntactically invalid."""
+
+
+def _unescape_template_markers(value: str) -> str:
+    """Turn escaped template markers into literal braces."""
+    return value.replace(r"\{{", "{{").replace(r"\}}", "}}")
 
 
 def is_expression(value: Any) -> bool:
@@ -85,7 +90,8 @@ def render_template(value: str, scope: dict[str, Any]) -> str:
             return str(resolve_path(body, scope))
         return str(_literal_or_ref(body, scope))
 
-    return _INLINE_EXPR_RE.sub(replace, value)
+    rendered = _INLINE_EXPR_RE.sub(replace, value)
+    return _unescape_template_markers(rendered)
 
 
 def render_value(value: Any, scope: dict[str, Any]) -> Any:
@@ -101,6 +107,8 @@ def render_value(value: Any, scope: dict[str, Any]) -> Any:
         return _literal_or_ref(body, scope)
     if isinstance(value, str) and has_template_expressions(value):
         return render_template(value, scope)
+    if isinstance(value, str):
+        return _unescape_template_markers(value)
     if isinstance(value, list):
         return [render_value(item, scope) for item in value]
     if isinstance(value, dict):

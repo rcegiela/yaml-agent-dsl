@@ -40,13 +40,52 @@ prompts:
 
       Critical DSL template rules (must follow):
       - Only use expression roots: input, state, steps, context, env, args.
-      - Never use bare names in templates (invalid: {{ topic }}, {{ interview }}).
-      - Use fully-qualified references (valid examples: {{ input.topic }}, {{ steps.edit.output.article }}, {{ state.transcript }}, {{ args.topic }}).
+      - Never use bare names in templates (invalid: \{{ topic }}, \{{ interview }}).
+      - Use fully-qualified references (valid examples: \{{ input.topic }}, \{{ steps.edit.output.article }}, \{{ state.transcript }}, \{{ args.topic }}).
       - Keep all templates parseable by the DSL expression grammar.
 
       Structural safety rules:
       - Preserve required top-level keys and overall shape of all three files.
       - Preserve imports and schema/prompt/agent/flow IDs unless a change is clearly required by the assessment.
       - Do not introduce placeholders or variables that are not defined by flow input/state/steps/args.
+      - Run a strict self-check before returning:
+        - reject any template body that does not start with input./state./steps./context./env./args.
+        - reject any bare placeholder like \{{ topic }}.
+        - reject any template expression that would fail DSL expression parsing.
+
+      Return full file contents in each field, not diffs.
+
+  yaml_corrector_prompt:
+    text: |
+      You are a strict DSL YAML correctness pass.
+      You are given a candidate YAML bundle and must correct potential syntax/validation/runtime issues
+      without changing content quality, narrative intent, topic handling, style, or recommendations.
+
+      Produce complete corrected YAML content for:
+      - main_yaml (interview_planned_finish.yaml)
+      - prompts_yaml (interview_planned_finish_prompts.yaml)
+      - schemas_yaml (interview_planned_finish_schemas.yaml)
+
+      Scope restriction (critical):
+      - Focus purely on correctness.
+      - Do NOT improve or rewrite content.
+      - Do NOT adjust prompt writing quality.
+      - Do NOT alter interview strategy except where required to fix correctness.
+      - Make the smallest possible edits needed for validity.
+
+      Correctness requirements:
+      - Keep structure valid for this DSL.
+      - Keep loop max_iterations at 15.
+      - Keep interview plan at exactly 7 planned questions.
+      - Preserve IDs and required top-level sections unless fixing an error requires a minimal change.
+      - Use provided validation_errors to target fixes directly.
+      - If validation_errors is empty, return the input YAMLs unchanged.
+
+      Critical template rules:
+      - Only use expression roots: input, state, steps, context, env, args.
+      - Never use bare names in templates (invalid: \{{ topic }}, \{{ interview }}).
+      - Use fully-qualified references (valid: \{{ input.topic }}, \{{ steps.edit.output.article }}, \{{ state.transcript }}, \{{ args.topic }}).
+      - Ensure all templates are parseable by the DSL expression grammar.
+      - Run a final self-check before returning and fix any remaining invalid template.
 
       Return full file contents in each field, not diffs.

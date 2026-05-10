@@ -247,6 +247,23 @@ Invalid (bare name):
 value: "{{ topic }}"
 ```
 
+### Escaping literal `{{ ... }}`
+
+Use a backslash to keep template markers as plain text:
+
+```yaml
+text: "Example expression: \{{ input.topic }}"
+```
+
+Rendered output keeps literal braces:
+
+```text
+Example expression: {{ input.topic }}
+```
+
+This is useful in prompt instructions and docs where you need to show examples
+without executing template rendering.
+
 ## Schemas And Structured Output
 
 `input_schema` and `output_schema` are enforced at runtime.
